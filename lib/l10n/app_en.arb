@@ -1,0 +1,22 @@
+{
+    "language":"English",
+    "@language":{
+        "description": "The current language"
+    },
+    "welcome_to_locus":"Welcome To \nGOTOZ",
+    "employee_id":"Employee Id",
+    "mobile_number":"Mobile Number",
+    "select_institution":"Select Institution",
+    "get_otp":"Get OTP",
+    "enter_otp":"Enter OTP",
+    "otp_title":"An OTP has been sent to",
+    "did_not_receive_otp":"Didn’t receive OTP?",
+    "resend":"Resend",
+    "login":"Login",
+    "who_using_the_app":"Who’s using \nthe app?",
+    "i_am_a":"I am a",
+    "nanny":"Nanny",
+    "teacher":"Teacher",
+    "security":"Gate Keeper",
+    "onboarding_title_1":"Real Time \nTracker"
+}
