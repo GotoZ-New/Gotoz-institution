@@ -19,6 +19,7 @@ import '../../api/model/student_bus_model.dart';
 import '../../api/repo/auth/auth_repo.dart';
 import '../../api/repo/location/location_repo.dart';
 import '../../cloud/firebase_helper.dart';
+import '../../constants/api_url.dart';
 import '../../constants/colors.dart';
 import '../../constants/local_storage_constant.dart';
 import '../../helper/utils/dialog.dart';
@@ -32,7 +33,6 @@ import '../../widgets/custom_widgets/dialog/start_slider_dialog.dart';
 import '../track/track_service_provider.dart';
 
 class NannyProvider extends ChangeNotifier {
-  // BackgroundServiceHelper backgroundServiceHelper = BackgroundServiceHelper();
   FlutterSecureStorage storage = const FlutterSecureStorage();
   FireBaseHelper helper = FireBaseHelper();
   TrackServiceProvider trackServiceProvider = TrackServiceProvider();
@@ -44,7 +44,7 @@ class NannyProvider extends ChangeNotifier {
   bool isNextStopAPIRequest = false;
   bool noNextLocation = false;
 
-  late String vehicleNumber;
+  String vehicleNumber = '';
   int updateCount = 0;
   bool updateStatus = true;
   bool oneTimeHit = true;
@@ -54,29 +54,37 @@ class NannyProvider extends ChangeNotifier {
   bool isDone = false;
   List<GeolocationModel> geolocationModel = [];
 
+  Timer? _placeCrossTimer;
+  Timer? _updateLocationTimer;
+
+  void _cancelTimers() {
+    _placeCrossTimer?.cancel();
+    _placeCrossTimer = null;
+    _updateLocationTimer?.cancel();
+    _updateLocationTimer = null;
+  }
+
   void cancelStatus() {
-    if (isSlideToStart) {
-      isSlideToStart = true;
-    } else {
-      isSlideToStart = false;
-    }
+    isSlideToStart = false;
+    _cancelTimers();
     notifyListeners();
   }
 
-  slideToEnd(BuildContext context) async {
+  Future<void> slideToEnd(BuildContext context) async {
     await updateStopSliderStatus(context);
-
-    // notifyListeners();
   }
 
-  startLocation() {
+  void startLocation() {
     if (Platform.isIOS) {
-      Timer.periodic(const Duration(seconds: 2), (timer) {
+      _cancelTimers();
+      _placeCrossTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
         if (isSlideToStart) {
           placeCrossOrCheck();
         }
       });
-      Timer.periodic(const Duration(seconds: 30), (timer) {
+      _updateLocationTimer = Timer.periodic(const Duration(seconds: 30), (
+        timer,
+      ) {
         if (isSlideToStart) {
           updateLocation();
         }
@@ -84,23 +92,20 @@ class NannyProvider extends ChangeNotifier {
     }
   }
 
-  updateLocation() async {
+  Future<void> updateLocation() async {
     Position pos = await trackServiceProvider.getCurrentPosition();
 
     try {
       Map params = {
-        "lat_long": [
-          pos.latitude.toString(),
-          pos.longitude.toString(),
-        ]
+        "lat_long": [pos.latitude.toString(), pos.longitude.toString()],
       };
       await LocationRepository().updateLocation(params);
     } catch (e) {
-      print(e.toString());
+      debugPrint(e.toString());
     }
   }
 
-  placeCrossOrCheck() async {
+  Future<void> placeCrossOrCheck() async {
     LocationCheckCrossModel? latLng = await getNextStopLocation();
     if (latLng != null) {
       if (latLng.latLng != null &&
@@ -108,15 +113,12 @@ class NannyProvider extends ChangeNotifier {
           latLng.isNextStop == true) {
         noNextLocation = false;
         isNextStopAPIRequest = true;
-        // notifyListeners();
         Position pos = await trackServiceProvider.getCurrentPosition();
-        var distance =
-            LocationHelper.distanceBetweenTwoPoints(pos, latLng.latLng!);
+        var distance = LocationHelper.distanceBetweenTwoPoints(
+          pos,
+          latLng.latLng!,
+        );
 
-        var count = 0;
-
-        // oneTimeHit = true;
-        // if(oneTimeHit ){
         if (distance <= 250) {
           if (oneTimeHit) {
             Map params = {};
@@ -129,62 +131,42 @@ class NannyProvider extends ChangeNotifier {
             notifyListeners();
           }
         }
-
-        // }
       } else if (latLng.isNextStop == false) {
         noNextLocation = true;
-        // notifyListeners();
       } else {
         isNextStopAPIRequest = false;
-        // notifyListeners();
       }
     }
   }
 
-  distanceBetweenTwoLat() {
-    double distanceInMeters = Geolocator.distanceBetween(
-        11.1061261, 77.3496421, 11.1061544, 77.3496783);
-
-//  11.1061261
-// I/LONG1   (24914): 77.3496421
-// I/LAT2    (24914): 11.1061544
-// I/LONG2   (24914): 77.3496783
-// D/Distance M1(24914): 5.043794631958008
-    return distanceInMeters;
-  }
-
-  getNextStopLocation() async {
+  Future<LocationCheckCrossModel?> getNextStopLocation() async {
     var id = await storage.read(key: "institution_id");
     var busId = await storage.read(key: "bus_id");
     dynamic stopId;
     LocationCheckCrossModel? locationCheckCrossModel;
     dynamic lat;
     dynamic longitude;
-    var querySnapshot = await FirebaseFirestore.instance
-        .collection(id!)
-        .doc('bus_$busId')
-        .get()
-        .then((DocumentSnapshot) {
+    await FirebaseFirestore.instance.collection(id!).doc('bus_$busId').get().then((
+      DocumentSnapshot,
+    ) {
       try {
         lat = DocumentSnapshot["next_stop_lat_long"][0].toString();
         longitude = DocumentSnapshot["next_stop_lat_long"][1].toString();
         stopId = DocumentSnapshot["next_stop_id"];
 
         if (stopId == "null") {
-          locationCheckCrossModel =
-              LocationCheckCrossModel(const LatLng(0.0, 0.0), 0, false);
+          locationCheckCrossModel = LocationCheckCrossModel(
+            const LatLng(0.0, 0.0),
+            0,
+            false,
+          );
         } else {
           locationCheckCrossModel = LocationCheckCrossModel(
-              LatLng(double.parse(lat), double.parse(longitude)),
-              stopId!,
-              true);
+            LatLng(double.parse(lat), double.parse(longitude)),
+            stopId!,
+            true,
+          );
         }
-        // locationCheckCrossModel = stopId == "null"
-        //     ? LocationCheckCrossModel(LatLng(0.0, 0.0), 0, false)
-        // : LocationCheckCrossModel(
-        //     LatLng(double.parse(lat), double.parse(longitude)),
-        //     stopId!,
-        //     true);
       } catch (e) {
         if (e.toString() ==
             "Bad state: field does not exist within the DocumentSnapshotPlatform") {
@@ -193,19 +175,18 @@ class NannyProvider extends ChangeNotifier {
           stopId = DocumentSnapshot["start_location_id"];
 
           locationCheckCrossModel = LocationCheckCrossModel(
-              LatLng(double.parse(lat), double.parse(longitude)),
-              stopId!,
-              true);
+            LatLng(double.parse(lat), double.parse(longitude)),
+            stopId!,
+            true,
+          );
         } else {}
       }
     });
     return locationCheckCrossModel;
   }
 
-  startTrip(BuildContext mainContext) async {
+  Future<void> startTrip(BuildContext mainContext) async {
     if (Platform.isIOS) {
-      var geoLocator = Geolocator.checkPermission();
-
       var isGps = await gpsEnabledOrNot(mainContext);
 
       if (isGps) {
@@ -219,8 +200,6 @@ class NannyProvider extends ChangeNotifier {
       var permission = await Permission.locationAlways.isGranted;
 
       if (permission) {
-        var geoLocator = Geolocator.checkPermission();
-
         var isGps = await gpsEnabledOrNot(mainContext);
         if (isGps) {
           updateStartSliderStatus(mainContext);
@@ -231,17 +210,13 @@ class NannyProvider extends ChangeNotifier {
       } else {
         WakelockPlus.disable();
         isSlideToStart = false;
-        // if (Platform.isAndroid) {
         permissionDeniedDialogAllowAlways(mainContext);
-        // } else {
-        //
-        // }
       }
       notifyListeners();
     }
   }
 
-  getNannyDetails({required BuildContext context}) async {
+  Future<void> getNannyDetails({required BuildContext context}) async {
     var res = await AuthRepository().getNannyDetailsApi();
 
     if (res.statusCode == 200) {
@@ -249,7 +224,9 @@ class NannyProvider extends ChangeNotifier {
       nannyModel = NannyProfileModel.fromMap(data);
 
       storage.write(
-          key: "bus_id", value: nannyModel!.records[0].busId.toString());
+        key: "bus_id",
+        value: nannyModel!.records[0].busId.toString(),
+      );
       if (nannyModel!.records[0].isAllocated == false) {
         await storage.write(key: "is_allocated", value: "false");
       } else {
@@ -273,53 +250,77 @@ class NannyProvider extends ChangeNotifier {
       }
     } else {
       if (res.statusCode == 111) {
-        nannyModel =
-            NannyProfileModel(success: false, message: "", records: []);
+        nannyModel = NannyProfileModel(
+          success: false,
+          message: "",
+          records: [],
+        );
       } else if (res.statusCode == 403) {
-        nannyModel =
-            NannyProfileModel(success: false, message: "", records: []);
+        nannyModel = NannyProfileModel(
+          success: false,
+          message: "",
+          records: [],
+        );
         await storage.deleteAll();
         replacementScreen(context, const OnboardingScreen());
-        toastMessage("Session expired. Please log in",
-            CustomColor.errorStatusColor, CustomColor.buttonBackground);
+        toastMessage(
+          "Session expired. Please log in",
+          CustomColor.errorStatusColor,
+          CustomColor.buttonBackground,
+        );
       }
     }
     notifyListeners();
   }
 
-  changeStatus() async {
+  Future<dynamic> changeStatus() async {
     var status = await helper.getBusStatus();
 
     return status;
   }
 
-  driverImage() async {
+  Future<dynamic> driverImage() async {
     var status = await helper.getDriverImage();
 
     return status;
   }
 
-  getDriverDetails(String institutionId, String busId) async {
+  Future<void> getDriverDetails(String institutionId, String busId) async {
     try {
-      var querySnapshot = await FirebaseFirestore.instance
+      final snapshot = await FirebaseFirestore.instance
           .collection(institutionId)
           .doc('bus_$busId')
-          .get()
-          .then((DocumentSnapshot) {
-        driverName = DocumentSnapshot["driver_name"].toString();
-        vehicleNumber = DocumentSnapshot["vehicle_number"].toString();
-      });
-    } catch (e) {}
+          .get();
+
+      if (snapshot.exists) {
+        debugPrint('--- Driver Details ---');
+        debugPrint('Driver Name: ${snapshot.get('driver_name')}');
+        debugPrint('Vehicle Number: ${snapshot.get('vehicle_number')}');
+
+        // If you still want to store them
+        driverName = snapshot.get('driver_name').toString();
+        vehicleNumber = snapshot.get('vehicle_number').toString();
+      } else {
+        debugPrint('Document does not exist');
+      }
+      // await FirebaseFirestore.instance
+      //     .collection(institutionId)
+      //     .doc('bus_$busId')
+      //     .get()
+      //     .then((snapshot) {
+      //       driverName = snapshot["driver_name"].toString();
+      //       vehicleNumber = snapshot["vehicle_number"].toString();
+      //     });
+    } catch (e) {
+      debugPrint('getDriverDetails error: ${e.toString()}');
+    }
     notifyListeners();
   }
 
-  gpsEnabledOrNot(BuildContext context) async {
+  Future<bool> gpsEnabledOrNot(BuildContext context) async {
     bool isGPSEnabled = false;
     try {
-      var getCurrentLocation = await trackServiceProvider.getCurrentLocation();
-      // startLocation();
-      // listenCurrentLocation();
-      // checkLocationCrossedNot();
+      await trackServiceProvider.getCurrentLocation();
 
       isGPSEnabled = true;
     } catch (e) {
@@ -331,7 +332,7 @@ class NannyProvider extends ChangeNotifier {
     return isGPSEnabled;
   }
 
-  updateStartSliderStatus(BuildContext context) async {
+  Future<void> updateStartSliderStatus(BuildContext context) async {
     loaderDialog(context);
     var status = await changeStatus();
     Map params = {};
@@ -358,7 +359,7 @@ class NannyProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  updateStopSliderStatus(BuildContext context) async {
+  Future<void> updateStopSliderStatus(BuildContext context) async {
     var status = await changeStatus();
     Map params = {};
 
@@ -372,11 +373,11 @@ class NannyProvider extends ChangeNotifier {
         isSlideToStart = false;
       } else {
         isSlideToStart = false;
+        _cancelTimers();
       }
     } else {
       if (response.statusCode == 400) {
         var responseEncode = jsonDecode(response.body.toString());
-        //
         if (responseEncode["detail"]["message"] ==
             "Some students are still inside the bus") {
           viewListDialog(context);
@@ -390,7 +391,7 @@ class NannyProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  getAllStopDetails(collectionId, busId) async {
+  Future<void> getAllStopDetails(dynamic collectionId, dynamic busId) async {
     geolocationModel.clear();
 
     await FirebaseFirestore.instance
@@ -398,26 +399,30 @@ class NannyProvider extends ChangeNotifier {
         .doc('bus_$busId')
         .get()
         .then((DocumentSnapshot) {
-      // bool isReversed=DocumentSnapshot["reversed"];
-      bool isReversed = DocumentSnapshot["reversed"];
-      //
-      List stopList = DocumentSnapshot["route_details"]["stop_details"];
-      var stopDetailsList = isReversed ? stopList.reversed.toList() : stopList;
-      for (int i = 0; i < stopDetailsList.length; i++) {
-        geolocationModel.add(GeolocationModel(
-            id: stopDetailsList[i]["stop_id"],
-            latitude: double.parse(stopDetailsList[i]["lat_long"][0]),
-            longitude: double.parse(stopDetailsList[i]["lat_long"][1]),
-            isTracked: false,
-            isEntered: false,
-            isExisted: false));
-      }
-    });
+          bool isReversed = DocumentSnapshot["reversed"];
+          List stopList = DocumentSnapshot["route_details"]["stop_details"];
+          var stopDetailsList = isReversed
+              ? stopList.reversed.toList()
+              : stopList;
+          for (int i = 0; i < stopDetailsList.length; i++) {
+            geolocationModel.add(
+              GeolocationModel(
+                id: stopDetailsList[i]["stop_id"],
+                latitude: double.parse(stopDetailsList[i]["lat_long"][0]),
+                longitude: double.parse(stopDetailsList[i]["lat_long"][1]),
+                isTracked: false,
+                isEntered: false,
+                isExisted: false,
+              ),
+            );
+          }
+        });
   }
 
-  start() async {
-    var institutionId =
-        await storage.read(key: LocalStorageConstant.institutionId);
+  Future<void> start() async {
+    var institutionId = await storage.read(
+      key: LocalStorageConstant.institutionId,
+    );
     var busId = await storage.read(key: "bus_id");
     var accessToken = await storage.read(key: "access_token");
     await getAllStopDetails(institutionId, busId);
@@ -426,61 +431,55 @@ class NannyProvider extends ChangeNotifier {
         .map((e) => {'lat': e.latitude, 'lng': e.longitude, 'id': e.id})
         .toList();
 
-    const methodChannnel = "com.gotoz";
+    const methodChannelName = "com.gotoz";
     Map<String, dynamic> arguments = {
       "bus_id": busId!,
       "institution_id": institutionId!,
       "access_token": accessToken!,
-      "geolocationList": serializedList
+      "geolocationList": serializedList,
     };
 
-    var methodChannel = const MethodChannel(
-      methodChannnel,
-    );
+    var methodChannel = const MethodChannel(methodChannelName);
 
     try {
       await methodChannel.invokeMethod('startLocation', arguments);
     } catch (e) {
-      print(e.toString());
+      debugPrint(e.toString());
     }
   }
 
-  stop() async {
-    const methodChannnel = "com.gotoz";
-    var methodChannel = const MethodChannel(
-      methodChannnel,
-    );
+  Future<void> stop() async {
+    const methodChannelName = "com.gotoz";
+    var methodChannel = const MethodChannel(methodChannelName);
 
     try {
       await methodChannel.invokeMethod('stopLocation');
-    } catch (e) {}
+    } catch (e) {
+      debugPrint('stop error: ${e.toString()}');
+    }
   }
 
-  studentBusinBusOutStatus(String status) async {
-    print("123");
+  Future<void> studentBusinBusOutStatus(String status) async {
     try {
       isLoad = true;
       notifyListeners();
-      //  var res = await AuthRepository().getBusInOutDetails();
-      //
-      //
+
       var token = await storage.read(key: "access_token");
       var id = await storage.read(key: "institution_id");
       var busId = await storage.read(key: "bus_id");
 
       var res = await http.get(
-          Uri.parse(
-              "https://api.gotoz.app/api/v1/nanny/tracking/scan-status/$id/$busId?status=$status"),
-          headers: {
-            'accept': 'application/json',
-            'Authorization': 'Bearer $token'
-          });
-
-      print(res.body);
+        Uri.parse("${APIUrl.busInOutUrl}$id/$busId?status=$status"),
+        headers: {
+          'accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
       if (res.statusCode == 200) {
-        studentbusInOutModel =
-            StudentBusInOutModel.fromJson(jsonDecode(res.body));
+        studentbusInOutModel = StudentBusInOutModel.fromJson(
+          jsonDecode(res.body),
+        );
         isLoad = false;
         isDone = false;
       } else {

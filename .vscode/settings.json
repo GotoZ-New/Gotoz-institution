@@ -1,0 +1,6 @@
+{
+  "dart.flutterHotReloadOnSave": "always",
+  "dart.previewHotReloadOnSaveWatcher": true,
+  "editor.formatOnSave": true,
+  "dart.lineLength": 80
+}

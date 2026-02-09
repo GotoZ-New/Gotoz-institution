@@ -1,79 +1,45 @@
 {
   "project_info": {
-    "project_number": "325794198011",
-    "project_id": "genuirotracker-1a1c5",
-    "storage_bucket": "genuirotracker-1a1c5.appspot.com"
+    "project_number": "491291866112",
+    "project_id": "gotoz-d6978",
+    "storage_bucket": "gotoz-d6978.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:325794198011:android:13a86483d74cb5df139b5e",
+        "mobilesdk_app_id": "1:491291866112:android:80e530ad0e43a42f4b14e5",
         "android_client_info": {
           "package_name": "app.gotoz.institution"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "325794198011-19567vvbssm5b05mm9iidqmhqkrlp2u2.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAtibSKrUhqsHco2xtnd50JaJIc6dVqznw"
+          "current_key": "AIzaSyD7zdG2FoDsE4fxn8k3UQ83DwzC2AFG07w"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "325794198011-19567vvbssm5b05mm9iidqmhqkrlp2u2.apps.googleusercontent.com",
-              "client_type": 3
-            },
-            {
-              "client_id": "325794198011-73ivmachbcsa8f6310g4urnddji6hpns.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.locus.locus-school"
-              }
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:325794198011:android:2788acca51876ae9139b5e",
+        "mobilesdk_app_id": "1:491291866112:android:10bc4e652d4408b44b14e5",
         "android_client_info": {
           "package_name": "app.gotoz.parent"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "325794198011-19567vvbssm5b05mm9iidqmhqkrlp2u2.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAtibSKrUhqsHco2xtnd50JaJIc6dVqznw"
+          "current_key": "AIzaSyD7zdG2FoDsE4fxn8k3UQ83DwzC2AFG07w"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "325794198011-19567vvbssm5b05mm9iidqmhqkrlp2u2.apps.googleusercontent.com",
-              "client_type": 3
-            },
-            {
-              "client_id": "325794198011-73ivmachbcsa8f6310g4urnddji6hpns.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.locus.locus-school"
-              }
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }

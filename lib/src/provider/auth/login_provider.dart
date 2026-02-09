@@ -32,6 +32,7 @@ class LoginProvider extends ChangeNotifier {
   String errorMessage = "";
   String otpValue = "";
   String category = "";
+  String? pendingOtp;
 
   TextEditingController otpController1 = TextEditingController();
   TextEditingController otpController2 = TextEditingController();
@@ -55,10 +56,7 @@ class LoginProvider extends ChangeNotifier {
 
   int mobileNumberValidationDigits = 10;
 
-  var countryCodes = [
-    '+ 91',
-    '+ 971',
-  ];
+  var countryCodes = ['+ 91', '+ 971'];
 
   employeeIdChanged(value) {
     employeeId = value;
@@ -120,30 +118,41 @@ class LoginProvider extends ChangeNotifier {
     Map params = {
       "institution_id": institutionId,
       "employee_id": employeeId,
-      "phone_number": mobileNumberWithCountryCode
+      "phone_number": mobileNumberWithCountryCode,
     };
 
-    var response = await AuthRepository().getOTPApi(params);
-    print(response.statusCode);
-    print(response.body);
-    Navigator.pop(context);
-    if (response.statusCode == 200) {
-      clearTextField();
-      navigationToScreen(
-        context,
-        const OtpScreen(),
-      );
-    } else {
-      isError = true;
-      if (response.statusCode == 404) {
-        errorMessage = "Login credentials is incorrect";
-      } else if (response.statusCode == 401) {
-        errorMessage = "This credentials is already logged in other device";
-      } else if (response.statusCode == 123) {
-        errorMessage = response.body.toString();
-      } else if (response.statusCode == 111) {
-        errorMessage = response.body.toString();
+    try {
+      var response = await AuthRepository().getOTPApi(params);
+      Navigator.pop(context);
+      if (response.statusCode == 200) {
+        var signUpData = jsonDecode(response.body.toString());
+
+        print(signUpData);
+        var records = signUpData["records"];
+        if (records is List && records.isNotEmpty) {
+          pendingOtp = records[0]["otp"]?.toString();
+        } else if (records is Map) {
+          pendingOtp = records["otp"]?.toString();
+        }
+        clearTextField();
+        navigationToScreen(context, const OtpScreen());
+      } else {
+        isError = true;
+        if (response.statusCode == 404) {
+          errorMessage = "Login credentials is incorrect";
+        } else if (response.statusCode == 401) {
+          errorMessage = "This credentials is already logged in other device";
+        } else if (response.statusCode == 123) {
+          errorMessage = response.body.toString();
+        } else if (response.statusCode == 111) {
+          errorMessage = response.body.toString();
+        }
       }
+    } catch (e) {
+      Navigator.pop(context);
+      isError = true;
+      errorMessage = "Something went wrong. Please try again.";
+      print("goToOTPScreen error: $e");
     }
     notifyListeners();
   }
@@ -166,7 +175,7 @@ class LoginProvider extends ChangeNotifier {
       "phone_number": mobileNumberWithCountryCode,
       "otp": otpValue,
       "device_id": deviceId,
-      "device_token": deviceToken
+      "device_token": deviceToken,
     };
 
     print(params);
@@ -178,21 +187,25 @@ class LoginProvider extends ChangeNotifier {
       var data = jsonDecode(response.body.toString());
 
       await storage.write(
-          key: "nanny_name", value: data["records"][0]["nanny_name"]);
+        key: "nanny_name",
+        value: data["records"][0]["nanny_name"],
+      );
       await storage.write(
-          key: "access_token", value: data["records"][0]["access_token"]);
+        key: "access_token",
+        value: data["records"][0]["access_token"],
+      );
       var isAllocatedStatus = await storage.write(
-          key: "is_allocated",
-          value: data["records"][0]["is_allocated"].toString());
+        key: "is_allocated",
+        value: data["records"][0]["is_allocated"].toString(),
+      );
 
       await storage.write(key: "employee_id", value: employeeId);
       await storage.write(
-          key: "phone_number", value: mobileNumberWithCountryCode);
-
-      await storage.write(
-        key: "isLogged",
-        value: "true",
+        key: "phone_number",
+        value: mobileNumberWithCountryCode,
       );
+
+      await storage.write(key: "isLogged", value: "true");
       isOTPError = false;
       var category = await storage.read(key: LocalStorageConstant.category);
       context.read<BottomProvider>().changeDetailsNavigation(0, context);
@@ -206,8 +219,8 @@ class LoginProvider extends ChangeNotifier {
             NannyMainScreen(
               isAllocatedStatus:
                   data["records"][0]["is_allocated"].toString() == "true"
-                      ? true
-                      : false,
+                  ? true
+                  : false,
             ),
           );
           break;
@@ -236,7 +249,7 @@ class LoginProvider extends ChangeNotifier {
     Map params = {
       "institution_id": institutionId,
       "employee_id": employeeId,
-      "phone_number": mobileNumberWithCountryCode
+      "phone_number": mobileNumberWithCountryCode,
     };
 
     var response = await AuthRepository().getOTPApi(params);
@@ -255,6 +268,21 @@ class LoginProvider extends ChangeNotifier {
         isResendButtonEnable = true;
         notifyListeners();
       });
+    }
+  }
+
+  void autoFillOTP() {
+    if (pendingOtp != null && pendingOtp!.length == 6) {
+      otpController1.text = pendingOtp![0];
+      otpController2.text = pendingOtp![1];
+      otpController3.text = pendingOtp![2];
+      otpController4.text = pendingOtp![3];
+      otpController5.text = pendingOtp![4];
+      otpController6.text = pendingOtp![5];
+      otpValue = pendingOtp!;
+      loginButtonEnabled = true;
+      pendingOtp = null;
+      notifyListeners();
     }
   }
 

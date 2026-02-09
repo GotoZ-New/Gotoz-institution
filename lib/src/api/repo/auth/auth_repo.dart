@@ -11,10 +11,13 @@ class AuthRepository {
   BaseApiServices apiServices = NetworkApiService();
   Future<dynamic> institutionGetApi() async {
     try {
-      dynamic response =
-          await apiServices.getGetApiResponse(APIUrl.institutionEndPoint);
+      dynamic response = await apiServices.getGetApiResponse(
+        APIUrl.institutionEndPoint,
+      );
+
       return response;
     } catch (e) {
+      print('API call error: $e');
       rethrow;
     }
   }
@@ -43,7 +46,8 @@ class AuthRepository {
     try {
       var institutionId = await storage.read(key: "institution_id");
       dynamic response = await apiServices.getGetAuthApiResponse(
-          APIUrl.getNannyDetailEndPoint + institutionId.toString());
+        APIUrl.getNannyDetailEndPoint + institutionId.toString(),
+      );
       return response;
     } catch (e) {
       rethrow;
@@ -54,7 +58,8 @@ class AuthRepository {
     try {
       var institutionId = await storage.read(key: "institution_id");
       dynamic response = await apiServices.getGetAuthApiResponse(
-          APIUrl.getGateKeeperDetailEndPoint + institutionId.toString());
+        APIUrl.getGateKeeperDetailEndPoint + institutionId.toString(),
+      );
       return response;
     } catch (e) {
       rethrow;
@@ -65,7 +70,8 @@ class AuthRepository {
     try {
       var institutionId = await storage.read(key: "institution_id");
       dynamic response = await apiServices.getGetAuthApiResponse(
-          APIUrl.getTeacherDetailEndPoint + institutionId.toString());
+        APIUrl.getTeacherDetailEndPoint + institutionId.toString(),
+      );
       return response;
     } catch (e) {
       rethrow;
@@ -101,7 +107,8 @@ class AuthRepository {
     var busId = await storage.read(key: "bus_id");
     try {
       dynamic response = await apiServices.getGetAuthApiResponse(
-          APIUrl.busInOutUrl + id.toString() + busId.toString());
+        APIUrl.busInOutUrl + id.toString() + busId.toString(),
+      );
       return response;
     } catch (e) {
       print("error");
@@ -134,7 +141,9 @@ class AuthRepository {
       params["institution_id"] = await storage.read(key: "institution_id");
 
       dynamic response = await apiServices.getPostAuthApiResponse(
-          APIUrl.logoutEndPoint, params);
+        APIUrl.logoutEndPoint,
+        params,
+      );
       print(params);
       return response;
     } catch (e) {}

@@ -45,6 +45,9 @@ class _StatusScreenState extends State<StatusScreen> {
                 shrinkWrap: true,
                 children: [
                   Consumer<TrackProvider>(builder: (context, provider, _) {
+                    print("stopDetailModel: ${provider.stopDetailModel}");
+                    print("noNextLocation: ${context.read<NannyProvider>().noNextLocation}");
+                    print("nextStopLocationAddress: ${provider.nextStopLocationAddress}");
                     return provider.stopDetailModel.isEmpty
                         ? const SizedBox.shrink()
                         : (context.read<NannyProvider>().noNextLocation ||

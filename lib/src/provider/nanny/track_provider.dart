@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -7,8 +9,10 @@ import '../../cloud/firebase_helper.dart';
 import '../../cloud/model/bus_detail_model.dart';
 
 class TrackProvider extends ChangeNotifier {
-  BusDetailModel busDetailModel =
-      BusDetailModel(driverName: "", studentDetail: []);
+  BusDetailModel busDetailModel = BusDetailModel(
+    driverName: "",
+    studentDetail: [],
+  );
   List<StopDetailModel> stopDetailModel = [];
   Set<Marker> markerData = {};
   bool isStudentsLoad = true;
@@ -21,32 +25,18 @@ class TrackProvider extends ChangeNotifier {
   String? nextStopLocationAddress;
   String? nextStopLocationStudentCount;
   String? stopId;
-  List stopCounts = [];
+  List<int> stopCounts = [];
   FlutterSecureStorage secureStorage = const FlutterSecureStorage();
-  String collectionID = "";
-  String documentID = "";
-  String? insitutionId;
+  String? institutionId;
   String? busID;
-  insID() async {
-    var collectionID = await secureStorage.read(key: "institution_id");
-    var documentID = await secureStorage.read(key: "bus_id");
-  }
+  StreamSubscription<DocumentSnapshot>? _busSubscription;
 
-  changeRouteStatus(bool value) {
+  void changeRouteStatus(bool value) {
     isRouteReversed = value;
     notifyListeners();
   }
 
-  changeCamera() {
-    controller.getZoomLevel();
-    controller.animateCamera(
-      CameraUpdate.newLatLng(
-        const LatLng(56.1725505, 10.1850512),
-      ),
-    );
-  }
-
-  getStudentsDetails() async {
+  Future<void> getStudentsDetails() async {
     isStudentsLoad = true;
     notifyListeners();
 
@@ -55,92 +45,82 @@ class TrackProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  getStudentsDetailsList() async {
+  Future<void> getStudentsDetailsList() async {
     busDetailModel = await FireBaseHelper().getBusDetails();
     isStudentsLoad = false;
     notifyListeners();
   }
 
-  getRouteDetails(BuildContext context) async {
+  Future<void> getRouteDetails(BuildContext context) async {
     isRouteLoad = true;
     notifyListeners();
     stopDetailModel = await FireBaseHelper().routeLoad(context);
     stopId = await FireBaseHelper().getNextLocation();
-    await getCompletedStopList();
+    getCompletedStopList();
 
-    stopDetailModel;
     isRouteLoad = false;
-
     notifyListeners();
   }
 
-  getDriverDetails(BuildContext context) async {
+  Future<void> getDriverDetails(BuildContext context) async {
     isStatusLoad = true;
     notifyListeners();
 
-    insitutionId = await secureStorage.read(key: "institution_id");
-    var token = await secureStorage.read(key: "access_token");
-
+    institutionId = await secureStorage.read(key: "institution_id");
     busID = await secureStorage.read(key: "bus_id");
 
     busDetailModel = await FireBaseHelper().getDriverInfo();
     stopDetailModel = await FireBaseHelper().routeLoad(context);
-    FirebaseFirestore.instance
-        .collection(insitutionId!)
-        .doc('bus_${busID!.toString()}')
+
+    // Cancel any existing subscription before creating a new one
+    await _busSubscription?.cancel();
+
+    _busSubscription = FirebaseFirestore.instance
+        .collection(institutionId!)
+        .doc('bus_${busID!}')
         .snapshots()
-        .listen((event) {
-      try {
-        var nextStopID = event["next_stop_id"].toString();
-
-        if (nextStopID == "null") {
-          stopId = null;
-          nextStopLocationName = null;
-          nextStopLocationAddress = null;
-          nextStopLocationStudentCount = null;
-          notifyListeners();
-        } else {
-          stopId = nextStopID;
-          if (stopId != null) {
-            for (int i = 0; i < stopDetailModel.length; i++) {
-              if (stopDetailModel[i].stopId == stopId) {
-                nextStopLocationName = stopDetailModel[i].stopName;
-                nextStopLocationAddress = stopDetailModel[i].address;
-                nextStopLocationStudentCount = stopDetailModel[i].studentCount;
-              }
-            }
-            notifyListeners();
+        .listen((DocumentSnapshot event) {
+          if (!event.exists) {
+            debugPrint("Document does not exist");
+            return;
           }
-        }
-      } catch (e) {
-        if (e.toString() ==
-            "Bad state: field does not exist within the DocumentSnapshotPlatform") {
-          try {
-            var nextStopID = event["start_location_id"].toString();
 
-            stopId = nextStopID;
-            if (stopId != null) {
-              for (int i = 0; i < stopDetailModel.length; i++) {
-                if (stopDetailModel[i].stopId == stopId) {
-                  nextStopLocationName = stopDetailModel[i].stopName;
-                  nextStopLocationAddress = stopDetailModel[i].address;
-                  nextStopLocationStudentCount =
-                      stopDetailModel[i].studentCount;
-                }
-              }
-              notifyListeners();
+          final data = event.data() as Map<String, dynamic>?;
+          if (data == null) return;
+
+          debugPrint("Firestore Data: $data");
+
+          // Prefer next_stop_id, fallback to start_location_id
+          final nextStopID = data['next_stop_id'] ?? data['start_location_id'];
+
+          if (nextStopID == null) {
+            stopId = null;
+            nextStopLocationName = null;
+            nextStopLocationAddress = null;
+            nextStopLocationStudentCount = null;
+            notifyListeners();
+            return;
+          }
+
+          stopId = nextStopID.toString();
+
+          for (final stop in stopDetailModel) {
+            if (stop.stopId == stopId) {
+              nextStopLocationName = stop.stopName;
+              nextStopLocationAddress = stop.address;
+              nextStopLocationStudentCount = stop.studentCount;
+              break;
             }
-          } catch (e) {}
-        } else {}
-      }
-    });
-    // stopId = await FireBaseHelper().getNextLocation();
+          }
+
+          notifyListeners();
+        });
 
     isStatusLoad = false;
     notifyListeners();
   }
 
-  getCompletedStopList() {
+  void getCompletedStopList() {
     stopCounts.clear();
     for (int i = 0; i < stopDetailModel.length; i++) {
       if (stopDetailModel[i].stopId == stopId.toString()) {
@@ -149,5 +129,11 @@ class TrackProvider extends ChangeNotifier {
         stopCounts.add(int.parse(stopDetailModel[i].stopId));
       }
     }
+  }
+
+  @override
+  void dispose() {
+    _busSubscription?.cancel();
+    super.dispose();
   }
 }

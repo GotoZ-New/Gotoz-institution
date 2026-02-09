@@ -1,7 +1,7 @@
 Map environmentList = {
-  'local': 'http://192.168.29.50:4020/',
+  'local': 'http://192.168.29.24/',
   'develop': 'https://api.gotoz.app/',
-  'production': 'http://192.168.29.50:4020/'
+  'production': 'http://192.168.29.50:4020/',
 };
 String environment = "local";
 

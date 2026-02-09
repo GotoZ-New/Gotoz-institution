@@ -8,8 +8,7 @@ class APIUrl {
   //END POINTS
   static var institutionEndPoint =
       "$baseUrl${versionUrl}nanny/nanny/institution-all";
-  static var getNannyOTPEndPoint =
-      "$baseUrl${versionUrl}nanny/nanny/login-otp";
+  static var getNannyOTPEndPoint = "$baseUrl${versionUrl}nanny/nanny/login-otp";
   static var loginNannyEndPoint =
       "$baseUrl${versionUrl}nanny/nanny/login-credential";
 
@@ -70,5 +69,4 @@ class APIUrl {
   static String aboutUrl = "https://www.gotoz.app/";
 
   //https://api.gotoz.app/api/v1/nanny/tracking/stop-update
-
 }

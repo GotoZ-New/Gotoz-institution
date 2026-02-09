@@ -28,6 +28,7 @@ class ChatTileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    print("Image URL: ${APIUrl.imageBaseUrl + imageUrl!}");
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
@@ -37,8 +38,10 @@ class ChatTileCard extends StatelessWidget {
             child: SizedBox.fromSize(
               size: const Size.fromRadius(32),
               child: isImage == false
-                  ? Image.asset("assets/icons/default_image.png",
-                      fit: BoxFit.fill)
+                  ? Image.asset(
+                      "assets/icons/default_image.png",
+                      fit: BoxFit.fill,
+                    )
                   : CachedNetworkImage(
                       imageUrl: APIUrl.imageBaseUrl + imageUrl!,
                       imageBuilder: (context, imageProvider) => Container(
@@ -53,11 +56,10 @@ class ChatTileCard extends StatelessWidget {
                         ),
                       ),
                       placeholder: (context, url) => const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            color: Colors.yellow,
-                          )),
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(color: Colors.yellow),
+                      ),
                       errorWidget: (context, url, error) =>
                           const Icon(Icons.error),
                     ),
@@ -74,24 +76,15 @@ class ChatTileCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
               const VerticalBox(height: 6),
-              SubTitleWidget(
-                label: idNo,
-                fontSize: 12,
-              ),
+              SubTitleWidget(label: idNo, fontSize: 12),
               const VerticalBox(height: 6),
               Row(
                 children: [
-                  const Icon(
-                    Icons.location_on,
-                    size: 14,
-                  ),
+                  const Icon(Icons.location_on, size: 14),
                   const HorizontalBox(width: 4),
-                  SubTitleWidget(
-                    label: stopId,
-                    fontSize: 12,
-                  ),
+                  SubTitleWidget(label: stopId, fontSize: 12),
                 ],
-              )
+              ),
             ],
           ),
           const Spacer(),
@@ -115,10 +108,8 @@ class ChatTileCard extends StatelessWidget {
             onTap: () {
               CallHelper().makePhoneCall(phoneNumber);
             },
-            child: const CircleIconButton(
-              imageUrl: "phone.png",
-            ),
-          )
+            child: const CircleIconButton(imageUrl: "phone.png"),
+          ),
         ],
       ),
     );

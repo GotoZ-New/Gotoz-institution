@@ -42,8 +42,15 @@ class _OTPFieldState extends State<OTPField> {
       widget.loginProvider.otpController3,
       widget.loginProvider.otpController4,
       widget.loginProvider.otpController5,
-      widget.loginProvider.otpController6
+      widget.loginProvider.otpController6,
     ];
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.loginProvider.pendingOtp != null) {
+        widget.loginProvider.autoFillOTP();
+        context.read<LoginProvider>().login(context);
+      }
+    });
   }
 
   @override
@@ -57,22 +64,29 @@ class _OTPFieldState extends State<OTPField> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: List.generate(
-          controller.length,
-          (index) => Form(
-                child: SizedBox(
-                    width: size.width / 7.4,
-                    child: Consumer<LoginProvider>(builder: (context, pro, _) {
-                      return OTPFormField(
-                          focusNode: focusNodes[index],
-                          controller: controller[index],
-                          onChange: (String value) {
-                            pro.isOTPChanged();
+        controller.length,
+        (index) => Form(
+          child: SizedBox(
+            width: size.width / 7.4,
+            child: Consumer<LoginProvider>(
+              builder: (context, pro, _) {
+                return OTPFormField(
+                  focusNode: focusNodes[index],
+                  controller: controller[index],
+                  onChange: (String value) {
+                    pro.isOTPChanged();
 
-                            checkFocus(value,
-                                index == controller.length - 1 ? true : false);
-                          });
-                    })),
-              )),
+                    checkFocus(
+                      value,
+                      index == controller.length - 1 ? true : false,
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -93,7 +107,8 @@ class _OTPFieldState extends State<OTPField> {
         widget.loginProvider.otpController5.text.isNotEmpty &&
         widget.loginProvider.otpController6.text.isNotEmpty) {
       widget.loginProvider.otpValid(true);
-      widget.loginProvider.otpValue = widget.loginProvider.otpController1.text +
+      widget.loginProvider.otpValue =
+          widget.loginProvider.otpController1.text +
           widget.loginProvider.otpController2.text +
           widget.loginProvider.otpController3.text +
           widget.loginProvider.otpController4.text +
@@ -122,20 +137,23 @@ class OTPFormField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextFormField(
-        controller: controller,
-        autofocus: true,
-        style: pinStyle,
-        keyboardType: const TextInputType.numberWithOptions(
-            signed: false, decimal: false),
-        focusNode: focusNode,
-        textAlign: TextAlign.center,
-        decoration: isError ? otpErrorDecoration : otpInputDecoration,
-        cursorColor: Colors.black,
-        cursorHeight: getProportionateScreenHeight(40),
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(1),
-        ],
-        onChanged: onChange);
+      controller: controller,
+      autofocus: true,
+      style: pinStyle,
+      keyboardType: const TextInputType.numberWithOptions(
+        signed: false,
+        decimal: false,
+      ),
+      focusNode: focusNode,
+      textAlign: TextAlign.center,
+      decoration: isError ? otpErrorDecoration : otpInputDecoration,
+      cursorColor: Colors.black,
+      cursorHeight: getProportionateScreenHeight(40),
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(1),
+      ],
+      onChanged: onChange,
+    );
   }
 }

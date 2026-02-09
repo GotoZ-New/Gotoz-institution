@@ -181,7 +181,7 @@ class FireBaseHelper {
 
         var isReversed = DocumentSnapshot["reversed"];
 
-        await context.read<TrackProvider>().changeRouteStatus(isReversed);
+        context.read<TrackProvider>().changeRouteStatus(isReversed);
         List stopDetails = routeDetails["stop_details"];
 
         try {
