@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(powershell -Command:*)",
-      "Bash(findstr:*)"
+      "Bash(findstr:*)",
+      "Bash(flutter pub cache:*)"
     ]
   }
 }

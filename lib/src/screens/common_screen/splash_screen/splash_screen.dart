@@ -12,57 +12,61 @@ import '../../../provider/auth/splash_provider.dart';
 import '../../../widgets/custom_widgets/loaders/loader.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({Key? key}) : super(key: key);
+  const SplashScreen({super.key});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  bool _initialized = false;
+
   @override
   void initState() {
-    _isAndroidPermissionGranted();
-    _requestPermissions();
     super.initState();
+    _requestPermissions();
+    _setupFirebaseMessaging();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      SizeConfig().init(context);
+      SplashProvider().initialization(context);
+    }
+  }
+
+  void _setupFirebaseMessaging() {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       RemoteNotification? notification = message.notification;
       AndroidNotification? android = message.notification?.android;
       if (notification != null && android != null) {
         flutterLocalNotificationsPlugin.show(
-            notification.hashCode,
-            notification.title,
-            notification.body,
-            NotificationDetails(
-              android: AndroidNotificationDetails(
-                channel.id,
-                channel.name,
-                color: Colors.blue,
-                playSound: true,
-              ),
-            ));
+          id: notification.hashCode,
+          title: notification.title,
+          body: notification.body,
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(
+              channel.id,
+              channel.name,
+              color: Colors.blue,
+              playSound: true,
+            ),
+          ),
+          payload: "Welcome to demo app",
+        );
       }
     });
-  }
-
-  Future<void> _isAndroidPermissionGranted() async {
-    if (Platform.isAndroid) {
-      final bool granted = await flutterLocalNotificationsPlugin
-              .resolvePlatformSpecificImplementation<
-                  AndroidFlutterLocalNotificationsPlugin>()
-              ?.areNotificationsEnabled() ??
-          false;
-
-      // setState(() {
-      //   _notificationsEnabled = granted;
-      // });
-    }
   }
 
   Future<void> _requestPermissions() async {
     if (Platform.isIOS || Platform.isMacOS) {
       await flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin>()
+            IOSFlutterLocalNotificationsPlugin
+          >()
           ?.requestPermissions(
             alert: true,
             badge: true,
@@ -71,7 +75,8 @@ class _SplashScreenState extends State<SplashScreen> {
           );
       await flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
-              MacOSFlutterLocalNotificationsPlugin>()
+            MacOSFlutterLocalNotificationsPlugin
+          >()
           ?.requestPermissions(
             alert: true,
             badge: true,
@@ -80,36 +85,30 @@ class _SplashScreenState extends State<SplashScreen> {
           );
     } else if (Platform.isAndroid) {
       final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
-          flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>();
-
-      final bool? granted = await androidImplementation?.requestNotificationsPermission();
-      // setState(() {
-      //   _notificationsEnabled = granted ?? false;
-      // });
+          flutterLocalNotificationsPlugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >();
+      await androidImplementation?.requestNotificationsPermission();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    SizeConfig().init(context);
-    SplashProvider().initialization(context);
-
     return Scaffold(
       backgroundColor: CustomColor.yellowColor,
       body: Column(
         children: [
           Expanded(
-              child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Image.asset(
-                    generateIconsUrl("splash_logo.png"),
-                    height: getProportionateScreenHeight(128),
-                  ))),
-          Expanded(
-              child: Loader(
-            color: CustomColor.buttonBackground,
-          )),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Image.asset(
+                generateIconsUrl("splash_logo.png"),
+                height: getProportionateScreenHeight(128),
+              ),
+            ),
+          ),
+          Expanded(child: Loader(color: CustomColor.buttonBackground)),
         ],
       ),
     );

@@ -2,5 +2,6 @@
   "dart.flutterHotReloadOnSave": "always",
   "dart.previewHotReloadOnSaveWatcher": true,
   "editor.formatOnSave": true,
-  "dart.lineLength": 80
+  "dart.lineLength": 80,
+  "dart.flutterSdkPath": "D:\\flutter"
 }

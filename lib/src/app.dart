@@ -49,7 +49,7 @@ class MyApp extends StatelessWidget {
         StreamProvider<InternetConnectionStatus>(
           initialData: InternetConnectionStatus.connected,
           create: (_) {
-            return InternetConnectionChecker().onStatusChange;
+            return InternetConnectionChecker.instance.onStatusChange;
           },
         ),
 
